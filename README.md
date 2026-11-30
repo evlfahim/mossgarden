@@ -1,20 +1,50 @@
 # MossGarden
 
-A browser idle/survival garden: tend plants through visible growth stages, repel pest waves, and survive drought and blight. Passive idle play becomes a tense tending loop.
+A browser idle/survival garden: tend plants through visible growth stages, repel pest waves, and survive drought and blight — passive idle play becomes a tense tending loop.
 
-## Stack
+![Desktop screenshot](docs/screenshots/desktop.png)
 
-Vite + TypeScript + Canvas/DOM, Vitest for tests. Core logic lives in `src/engine/` — pure TypeScript with no DOM/canvas imports, so it can run headlessly or be embedded as a plugin.
+![Mobile screenshot](docs/screenshots/mobile.png)
 
-## Commands
+## Why MossGarden?
 
-- `npm install` — install dependencies
-- `npm run dev` — start the dev server
-- `npm test` — run the Vitest suite
-- `npm run build` — typecheck + production build
-- `npm run preview` — preview the production build
+| | MossGarden | Garden-Project | zen-garden-app | ButAa-Grow-A-Garden-Macro | Idle-Garden / grown |
+|---|---|---|---|---|---|
+| Visible growth stages | ✅ sprout → leaf → bloom → fruit | ❌ | ❌ | ❌ | ❌ |
+| Survival pressure (pests, drought, blight) | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Speed controls & selling | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Save / offline progress / prestige | ✅ | ❌ | ❌ | ❌ | ✅ |
+| Headless, embeddable engine | ✅ | ❌ | ❌ | ❌ | ❌ |
 
-## Layout
+In short: squigglesdev/Garden-Project adds enemies, speed controls, selling and survival pressure; JMBeresford/zen-garden-app adds survival stakes and visible growth instead of pure zen accumulation; ko9ma7/ButAa-Grow-A-Garden-Macro goes beyond a Buy-Seeds macro into a full tending loop; jalamb5/Idle-Garden and Username4D/grown add depth, save/prestige and clearer progression. MossGarden combines all of that in one small, dependency-light app.
+
+## Features
+
+- **Visible plant growth** — sprout / leaf / bloom / fruit stages, animated on canvas
+- **Idle economy** — currency accrues over time, with offline progress (capped at 8h) and ×1/×2/×3 speed controls
+- **Survival pressure** — pest waves, drought and blight drain a vitality meter; tending and clearing pests restore it
+- **Upgrades & expansion** — growth, income and vitality upgrades; unlock more plots
+- **Selling & prestige** — sell plants (with confirmation), prestige for a permanent income boost
+- **Save/load** — timestamped localStorage snapshots, auto-saved every 5s and on tab close
+- **Touch & mouse** — click/tap plots, optional SFX behind an interface
+- **Headless core** — `src/engine/` is pure TypeScript with no DOM/canvas imports
+
+## Install & run
+
+```bash
+npm install
+npm run dev      # dev server
+npm run build    # typecheck + production build
+npm run preview  # preview the production build
+```
+
+## Tests
+
+```bash
+npm test         # Vitest suite (unit, controls, renderer, save, SFX, integration)
+```
+
+## How it works
 
 - `src/engine/` — pure game logic: types, `tick`, economy, save/load (no DOM)
 - `src/ui/` — canvas renderer, SFX, DOM controls (subscribe to engine state)
