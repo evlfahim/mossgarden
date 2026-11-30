@@ -308,6 +308,9 @@ export function tendPlot(state: GameState, plotIndex: number): number {
 
 export function tendAll(state: GameState): number {
   const n = state.pests.length;
+  for (const p of state.pests) {
+    pushEvent(state, 'pest_death', `${p.kind} cleared from plot ${p.plotIndex + 1}`);
+  }
   state.pests = [];
   return n;
 }

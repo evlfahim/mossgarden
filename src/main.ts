@@ -5,6 +5,7 @@ import {
 } from './engine';
 import { render, plotRects } from './ui/renderer';
 import { saveGame, loadGame, applyOfflineProgress } from './engine/save';
+import { createSfx, EVENT_SOUND } from './ui/sfx';
 
 const app = document.getElementById('app');
 if (app) {
@@ -17,6 +18,7 @@ if (app) {
         <button id="btn-speed">Speed ×1</button>
         <button id="btn-tend">Tend all</button>
         <button id="btn-prestige">Prestige</button>
+        <button id="btn-sfx">🔊 SFX</button>
       </div>
       <div class="panel">
         <h2>Upgrades</h2>
@@ -36,11 +38,13 @@ if (app) {
     state.events.push({ type: 'plant', time: state.time, message: `Welcome back! ${Math.floor(applied)}s of offline progress` });
   }
 
-  // ---- canvas click: plant / tend / sell ----
-  canvas.addEventListener('click', (e) => {
+  // ---- canvas pointer input (mouse + touch via Pointer Events) ----
+  const sfx = createSfx();
+  const seenEvents = new Set<import('./engine/types').GameEvent>();
+  function handlePointer(clientX: number, clientY: number) {
     const rect = canvas.getBoundingClientRect();
-    const x = (e.clientX - rect.left) * (canvas.width / rect.width);
-    const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+    const x = (clientX - rect.left) * (canvas.width / rect.width);
+    const y = (clientY - rect.top) * (canvas.height / rect.height);
     const rects = plotRects(state, canvas.width, canvas.height);
     for (const r of rects) {
       if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
@@ -53,7 +57,21 @@ if (app) {
         break;
       }
     }
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    handlePointer(e.clientX, e.clientY);
   });
+  // touch-action handled via CSS; pointerdown covers mouse + touch
+
+  // ---- SFX toggle ----
+  const btnSfx = document.getElementById('btn-sfx') as HTMLButtonElement;
+  function refreshSfxBtn() { btnSfx.textContent = sfx.isEnabled?.() ? '🔊 SFX' : '🔇 SFX'; }
+  btnSfx.addEventListener('click', () => {
+    sfx.setEnabled?.(!sfx.isEnabled?.());
+    refreshSfxBtn();
+  });
+  refreshSfxBtn();
 
   // ---- buttons ----
   const btnPause = document.getElementById('btn-pause') as HTMLButtonElement;
@@ -123,6 +141,16 @@ if (app) {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     tick(state, dt);
+    // play sounds for newly pushed events
+    const current = new Set(state.events);
+    for (const ev of state.events) {
+      if (!seenEvents.has(ev)) {
+        seenEvents.add(ev);
+        const name = EVENT_SOUND[ev.type];
+        if (name) sfx.play(name);
+      }
+    }
+    for (const ev of seenEvents) if (!current.has(ev)) seenEvents.delete(ev);
     if (ctx) render(ctx, state, { width: canvas.width, height: canvas.height, time: now / 1000 });
     uiTimer += dt;
     if (uiTimer > 0.25) { uiTimer = 0; refreshUI(); }

@@ -12,3 +12,4 @@ canvas { width: 100%; height: auto; border-radius: 12px; border: 1px solid #2d4a
 .panel button { display: block; width: 100%; margin: 4px 0; text-align: left; }
 #events { list-style: none; padding: 0; margin: 0; font-size: 12px; color: #b9d6bf; max-height: 140px; overflow-y: auto; }
 #events li { padding: 2px 0; border-bottom: 1px solid #1d3524; }
+canvas { touch-action: manipulation; }
