@@ -197,3 +197,33 @@ describe('plant cost', () => {
     expect(s.currency).toBe(before);
   });
 });
+
+describe('prestige reset fixes', () => {
+  it('resets time/rngState/nextId and keeps vitality upgrades', async () => {
+    const { prestigeReset, buyUpgrade } = await import('../src/engine');
+    const s = createGame(5);
+    s.currency = 200;
+    buyUpgrade(s, 'vitality'); // +25 max vitality
+    buyUpgrade(s, 'growth');
+    s.time = 123;
+    s.nextId = 42;
+    s.rngState = 999;
+    expect(prestigeReset(s)).toBe(true);
+    expect(s.time).toBe(0);
+    expect(s.nextId).toBe(1);
+    expect(s.rngState).not.toBe(999);
+    expect(s.maxVitality).toBe(125);
+    expect(s.vitality).toBe(125);
+    expect(s.upgrades.map(u => u.id)).toEqual(['vitality']);
+    expect(s.upgrades[0].level).toBe(1);
+  });
+
+  it('emits distinct upgrade event type', async () => {
+    const { buyUpgrade } = await import('../src/engine');
+    const s = createGame(5);
+    s.currency = 100;
+    buyUpgrade(s, 'growth');
+    const ev = s.events.find(e => e.message.includes('Sunlight Harness'));
+    expect(ev?.type).toBe('upgrade');
+  });
+});

@@ -36,7 +36,7 @@ export interface Upgrade {
   baseCost: number;
 }
 
-export type GameEventType = 'plant' | 'stage' | 'pest_spawn' | 'pest_death' | 'drought' | 'blight' | 'wave' | 'prestige' | 'error';
+export type GameEventType = 'plant' | 'stage' | 'pest_spawn' | 'pest_death' | 'drought' | 'blight' | 'wave' | 'prestige' | 'upgrade' | 'error';
 
 export interface GameEvent {
   type: GameEventType;

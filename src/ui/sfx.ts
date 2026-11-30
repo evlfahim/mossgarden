@@ -18,6 +18,7 @@ export const EVENT_SOUND: Record<GameEventType, SfxName> = {
   blight: 'blight',
   wave: 'pest',
   prestige: 'prestige',
+  upgrade: 'upgrade',
   error: 'error',
 };
 

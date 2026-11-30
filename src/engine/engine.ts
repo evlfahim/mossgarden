@@ -229,7 +229,7 @@ export function buyUpgrade(state: GameState, id: string): boolean {
     state.maxVitality += 25;
     state.vitality += 25;
   }
-  pushEvent(state, 'prestige', `Upgraded ${def.name} to level ${up.level}`);
+  pushEvent(state, 'upgrade', `Upgraded ${def.name} to level ${up.level}`);
   return true;
 }
 
@@ -293,16 +293,23 @@ export function prestigeReset(state: GameState): boolean {
   if (state.currency < cost) { pushEvent(state, 'error', `Not enough currency to prestige (need ${cost})`); return false; }
   state.currency = 0;
   state.prestige += 1;
+  // keep vitality upgrades across prestige; re-apply their max-vitality bonus
+  const vitalityUpgrades = state.upgrades.filter(u => u.id === 'vitality');
+  const vitalityLevel = vitalityUpgrades.reduce((sum, u) => sum + u.level, 0);
   state.plots = state.plots.map((_, i) => ({ index: i, unlocked: i < 2, plant: null }));
   state.pests = [];
-  state.upgrades = [];
-  state.maxVitality = DEFAULT_CONFIG.maxVitality;
+  state.upgrades = vitalityUpgrades;
+  state.maxVitality = DEFAULT_CONFIG.maxVitality + 25 * vitalityLevel;
   state.vitality = state.maxVitality;
   state.droughtRemaining = 0;
   state.blightRemaining = 0;
-  state.nextWave = state.time + WAVE_INTERVAL;
-  state.nextDrought = state.time + DROUGHT_INTERVAL;
-  state.nextBlight = state.time + BLIGHT_INTERVAL;
+  state.time = 0;
+  state.rngState = (state.prestige * 0x9e3779b1) >>> 0;
+  state.nextId = 1;
+  state.lastSpawn = 0;
+  state.nextWave = WAVE_INTERVAL;
+  state.nextDrought = DROUGHT_INTERVAL;
+  state.nextBlight = BLIGHT_INTERVAL;
   state.pendingSell = null;
   pushEvent(state, 'prestige', `Prestige ${state.prestige}! Garden reset`);
   return true;
