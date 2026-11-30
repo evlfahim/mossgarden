@@ -4,6 +4,7 @@ import {
   UPGRADE_DEFS, getUpgrade, upgradeCost, SELL_VALUE,
 } from './engine';
 import { render, plotRects } from './ui/renderer';
+import { saveGame, loadGame, applyOfflineProgress } from './engine/save';
 
 const app = document.getElementById('app');
 if (app) {
@@ -28,7 +29,12 @@ if (app) {
     </div>`;
   const canvas = document.getElementById('garden') as HTMLCanvasElement;
   const ctx = canvas.getContext('2d');
-  const state = createGame(1);
+  const loaded = loadGame(localStorage);
+  let state = loaded ? loaded.state : createGame(1);
+  if (loaded && loaded.offlineSeconds > 5) {
+    const applied = applyOfflineProgress(state, loaded.offlineSeconds);
+    state.events.push({ type: 'plant', time: state.time, message: `Welcome back! ${Math.floor(applied)}s of offline progress` });
+  }
 
   // ---- canvas click: plant / tend / sell ----
   canvas.addEventListener('click', (e) => {
@@ -112,6 +118,7 @@ if (app) {
 
   let last = performance.now();
   let uiTimer = 0;
+  let saveTimer = 0;
   function frame(now: number) {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
@@ -119,8 +126,12 @@ if (app) {
     if (ctx) render(ctx, state, { width: canvas.width, height: canvas.height, time: now / 1000 });
     uiTimer += dt;
     if (uiTimer > 0.25) { uiTimer = 0; refreshUI(); }
+    saveTimer += dt;
+    if (saveTimer > 5) { saveTimer = 0; saveGame(state, localStorage); }
     requestAnimationFrame(frame);
   }
+  window.addEventListener('beforeunload', () => saveGame(state, localStorage));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(state, localStorage); });
   refreshUI();
   requestAnimationFrame(frame);
 }

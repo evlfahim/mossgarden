@@ -32,7 +32,7 @@ Keep src/engine/ pure TypeScript with no DOM/canvas imports; UI subscribes to en
 - [x] 5. Add upgrades, expansion, selling, and prestige reset with economy tests
 - [x] 6. Build canvas renderer for plots, growth stages, pests, and vitality meter
 - [x] 7. Add UI controls: plant, tend, sell, speed toggle, pause, and prestige
-- [ ] 8. Implement localStorage save/load with timestamped snapshots and offline progress
+- [x] 8. Implement localStorage save/load with timestamped snapshots and offline progress
 - [ ] 9. Add touch/mouse input and optional SFX hooks behind an interface
 - [ ] 10. Write integration tests for a full idle session and survival loss/recovery
 - [ ] 11. Polish README: how to run, how to test, how to embed as a plugin, and roadmap
