@@ -1,0 +1,1 @@
+- 2026-11-30 10:57 Step 1 done: Scaffolded Vite+TypeScript app (vanilla-ts style, no React) with Vitest. Added npm test (vitest run) and npm run dev/build. Wrote a failing smoke test (ENGINE_VERSION 0 vs expected 1), then fixed it to pass; npm run build succeeds. README added with run/test/embed notes.

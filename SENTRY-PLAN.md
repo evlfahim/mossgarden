@@ -26,7 +26,7 @@ Keep src/engine/ pure TypeScript with no DOM/canvas imports; UI subscribes to en
 
 ## Steps
 - [x] 1. Scaffold Vite+TypeScript app and Vitest; add npm test and npm run dev; verify a failing-then-passing smoke test
-- [ ] 2. Define core types (Plant, Plot, Pest, Upgrade, GameState) and a pure tick(state, dt) in src/engine
+- [x] 2. Define core types (Plant, Plot, Pest, Upgrade, GameState) and a pure tick(state, dt) in src/engine
 - [ ] 3. Implement growth stages and idle currency accrual with deterministic tests
 - [ ] 4. Add pest waves and drought/blight events with vitality loss and recovery
 - [ ] 5. Add upgrades, expansion, selling, and prestige reset with economy tests
