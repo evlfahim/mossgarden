@@ -68,6 +68,8 @@ export interface GameState {
   nextWave: number;
   nextDrought: number;
   nextBlight: number;
+  /** plot index awaiting sell confirmation, or null */
+  pendingSell: number | null;
 }
 
 export interface EngineConfig {

@@ -1,7 +1,7 @@
 import {
-  createGame, tick, plantAt, sellPlant, tendPlot, tendAll,
+  createGame, tick, plantAt, tendPlot, tendAll,
   cycleSpeed, togglePause, buyUpgrade, unlockPlot, unlockCost, prestigeReset, prestigeCost,
-  UPGRADE_DEFS, getUpgrade, upgradeCost, SELL_VALUE, plantCost,
+  UPGRADE_DEFS, getUpgrade, upgradeCost, SELL_VALUE, plantCost, requestSell, confirmSell,
 } from './engine';
 import { render, plotRects } from './ui/renderer';
 import { saveGame, loadGame, applyOfflineProgress } from './engine/save';
@@ -53,7 +53,8 @@ if (app) {
         const plotPests = state.pests.filter(p => p.plotIndex === r.index);
         if (plotPests.length > 0) { tendPlot(state, r.index); continue; }
         if (!plot.plant) { plantAt(state, r.index); continue; }
-        sellPlant(state, r.index);
+        if (state.pendingSell === r.index) confirmSell(state, r.index);
+        else requestSell(state, r.index);
         break;
       }
     }
@@ -117,8 +118,15 @@ if (app) {
         btn.disabled = state.currency < unlockCost(state);
         btn.addEventListener('click', () => unlockPlot(state, i));
       } else if (plot.plant) {
-        btn.textContent = `Plot ${i + 1}: ${plot.plant.kind} (${plot.plant.stage}) — sell ${SELL_VALUE[plot.plant.stage]}🪙`;
-        btn.addEventListener('click', () => sellPlant(state, i));
+        const pending = state.pendingSell === i;
+        btn.textContent = pending
+          ? `Plot ${i + 1}: Confirm sell ${plot.plant.kind} (${plot.plant.stage}) for ${SELL_VALUE[plot.plant.stage]}🪙?`
+          : `Plot ${i + 1}: ${plot.plant.kind} (${plot.plant.stage}) — sell ${SELL_VALUE[plot.plant.stage]}🪙`;
+        btn.classList.toggle('pending', pending);
+        btn.addEventListener('click', () => {
+          if (state.pendingSell === i) confirmSell(state, i);
+          else requestSell(state, i);
+        });
       } else {
         const cost = plantCost();
         btn.textContent = `Plot ${i + 1}: empty — plant (${cost}🪙)`;
@@ -131,6 +139,7 @@ if (app) {
     eventsEl.innerHTML = '';
     for (const ev of state.events.slice(-8).reverse()) {
       const li = document.createElement('li');
+      if (ev.type === 'error') li.className = 'error';
       li.textContent = `[${Math.floor(ev.time)}s] ${ev.message}`;
       eventsEl.appendChild(li);
     }

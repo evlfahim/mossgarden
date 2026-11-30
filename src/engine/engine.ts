@@ -43,6 +43,7 @@ export function createGame(seed = 1, config: EngineConfig = DEFAULT_CONFIG): Gam
     nextWave: 30,
     nextDrought: 45,
     nextBlight: 75,
+    pendingSell: null,
   };
 }
 
@@ -57,7 +58,9 @@ export function plantCost(): number {
 
 export function plantAt(state: GameState, plotIndex: number, kind = 'sunflower'): boolean {
   const plot = state.plots[plotIndex];
-  if (!plot || !plot.unlocked || plot.plant) return false;
+  if (!plot) { pushEvent(state, 'error', 'Invalid plot'); return false; }
+  if (!plot.unlocked) { pushEvent(state, 'error', `Plot ${plotIndex + 1} is locked`); return false; }
+  if (plot.plant) { pushEvent(state, 'error', `Plot ${plotIndex + 1} already planted`); return false; }
   const cost = plantCost();
   if (state.currency < cost) {
     pushEvent(state, 'error', `Not enough currency to plant (need ${cost})`);
@@ -195,6 +198,7 @@ export function snapshot(state: GameState): string {
 
 export function restore(json: string): GameState {
   const s = JSON.parse(json) as GameState;
+  if (s.pendingSell === undefined) s.pendingSell = null;
   return s;
 }
 
@@ -210,15 +214,15 @@ export function getUpgrade(state: GameState, id: string): Upgrade | undefined {
 
 export function buyUpgrade(state: GameState, id: string): boolean {
   const def = UPGRADE_DEFS.find(d => d.id === id);
-  if (!def) return false;
+  if (!def) { pushEvent(state, 'error', `Unknown upgrade ${id}`); return false; }
   let up = getUpgrade(state, id);
   if (!up) {
     up = { id, name: def.name, level: 0, maxLevel: def.maxLevel, baseCost: def.baseCost };
     state.upgrades.push(up);
   }
-  if (up.level >= up.maxLevel) return false;
+  if (up.level >= up.maxLevel) { pushEvent(state, 'error', `${def.name} is maxed`); return false; }
   const cost = upgradeCost(def, up.level);
-  if (state.currency < cost) return false;
+  if (state.currency < cost) { pushEvent(state, 'error', `Not enough currency for ${def.name} (need ${cost})`); return false; }
   state.currency -= cost;
   up.level++;
   if (id === 'vitality') {
@@ -236,9 +240,10 @@ export function unlockCost(state: GameState): number {
 
 export function unlockPlot(state: GameState, plotIndex: number): boolean {
   const plot = state.plots[plotIndex];
-  if (!plot || plot.unlocked) return false;
+  if (!plot) { pushEvent(state, 'error', 'Invalid plot'); return false; }
+  if (plot.unlocked) { pushEvent(state, 'error', `Plot ${plotIndex + 1} already unlocked`); return false; }
   const cost = unlockCost(state);
-  if (state.currency < cost) return false;
+  if (state.currency < cost) { pushEvent(state, 'error', `Not enough currency to unlock (need ${cost})`); return false; }
   state.currency -= cost;
   plot.unlocked = true;
   pushEvent(state, 'plant', `Plot ${plotIndex + 1} unlocked`);
@@ -247,9 +252,31 @@ export function unlockPlot(state: GameState, plotIndex: number): boolean {
 
 export const SELL_VALUE: Record<GrowthStage, number> = { sprout: 5, leaf: 12, bloom: 25, fruit: 50 };
 
+export function requestSell(state: GameState, plotIndex: number): boolean {
+  const plot = state.plots[plotIndex];
+  if (!plot) { pushEvent(state, 'error', 'Invalid plot'); return false; }
+  if (!plot.plant) { pushEvent(state, 'error', `Plot ${plotIndex + 1} has no plant to sell`); return false; }
+  state.pendingSell = plotIndex;
+  return true;
+}
+
+export function confirmSell(state: GameState, plotIndex: number): boolean {
+  if (state.pendingSell !== plotIndex) {
+    // allow direct confirm without pending state (e.g. keyboard/API use)
+    return sellPlant(state, plotIndex);
+  }
+  state.pendingSell = null;
+  return sellPlant(state, plotIndex);
+}
+
+export function cancelSell(state: GameState): void {
+  state.pendingSell = null;
+}
+
 export function sellPlant(state: GameState, plotIndex: number): boolean {
   const plot = state.plots[plotIndex];
-  if (!plot || !plot.plant) return false;
+  if (!plot) { pushEvent(state, 'error', 'Invalid plot'); return false; }
+  if (!plot.plant) { pushEvent(state, 'error', `Plot ${plotIndex + 1} has no plant to sell`); return false; }
   const value = SELL_VALUE[plot.plant.stage];
   state.currency += value;
   pushEvent(state, 'plant', `Sold ${plot.plant.kind} for ${value}`);
@@ -263,7 +290,7 @@ export function prestigeCost(state: GameState): number {
 
 export function prestigeReset(state: GameState): boolean {
   const cost = prestigeCost(state);
-  if (state.currency < cost) return false;
+  if (state.currency < cost) { pushEvent(state, 'error', `Not enough currency to prestige (need ${cost})`); return false; }
   state.currency = 0;
   state.prestige += 1;
   state.plots = state.plots.map((_, i) => ({ index: i, unlocked: i < 2, plant: null }));
@@ -276,6 +303,7 @@ export function prestigeReset(state: GameState): boolean {
   state.nextWave = state.time + WAVE_INTERVAL;
   state.nextDrought = state.time + DROUGHT_INTERVAL;
   state.nextBlight = state.time + BLIGHT_INTERVAL;
+  state.pendingSell = null;
   pushEvent(state, 'prestige', `Prestige ${state.prestige}! Garden reset`);
   return true;
 }

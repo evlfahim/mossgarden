@@ -29,6 +29,7 @@ export function loadGame(storage: StorageLike): { state: GameState; savedAt: num
   try {
     const data = JSON.parse(raw) as SaveData;
     if (!data || data.version !== SAVE_VERSION || !data.state) return null;
+    if ((data.state as GameState).pendingSell === undefined) (data.state as GameState).pendingSell = null;
     const offlineSeconds = Math.max(0, (Date.now() - data.savedAt) / 1000);
     return { state: data.state, savedAt: data.savedAt, offlineSeconds };
   } catch {

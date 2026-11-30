@@ -47,3 +47,32 @@ describe('UI controls', () => {
     expect(growthMult(s)).toBe(1);
   });
 });
+
+describe('sell confirmation', () => {
+  it('requestSell sets pendingSell; confirmSell sells', async () => {
+    const { requestSell, confirmSell } = await import('../src/engine');
+    const s = createGame(1);
+    s.currency = 100; plantAt(s, 0);
+    expect(requestSell(s, 0)).toBe(true);
+    expect(s.pendingSell).toBe(0);
+    expect(s.plots[0].plant).not.toBeNull();
+    expect(confirmSell(s, 0)).toBe(true);
+    expect(s.plots[0].plant).toBeNull();
+    expect(s.pendingSell).toBeNull();
+  });
+  it('requestSell on empty plot errors', async () => {
+    const { requestSell } = await import('../src/engine');
+    const s = createGame(1);
+    expect(requestSell(s, 0)).toBe(false);
+    expect(s.events.some(e => e.type === 'error')).toBe(true);
+  });
+  it('failed actions push error events', async () => {
+    const { buyUpgrade, unlockPlot, prestigeReset, sellPlant } = await import('../src/engine');
+    const s = createGame(1);
+    expect(buyUpgrade(s, 'growth')).toBe(false);
+    expect(unlockPlot(s, 2)).toBe(false);
+    expect(prestigeReset(s)).toBe(false);
+    expect(sellPlant(s, 0)).toBe(false);
+    expect(s.events.filter(e => e.type === 'error').length).toBeGreaterThanOrEqual(4);
+  });
+});
