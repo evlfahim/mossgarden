@@ -59,6 +59,14 @@ export function plantAt(state: GameState, plotIndex: number, kind = 'sunflower')
 
 const STAGE_DURATION = 8; // seconds per stage at speed 1
 
+// idle currency per second per plant, by growth stage
+export const STAGE_INCOME: Record<GrowthStage, number> = {
+  sprout: 0.1,
+  leaf: 0.3,
+  bloom: 0.6,
+  fruit: 1.0,
+};
+
 export function tick(state: GameState, dt: number): GameState {
   if (state.paused) return state;
   const scaled = dt * state.speed;
@@ -79,6 +87,13 @@ export function tick(state: GameState, dt: number): GameState {
         p.growth = 1; // fruit, stays
       }
     }
+  }
+
+  // idle currency accrual
+  for (const plot of state.plots) {
+    const p = plot.plant;
+    if (!p) continue;
+    state.currency += STAGE_INCOME[p.stage] * scaled;
   }
 
   // pest spawning (deterministic)

@@ -42,3 +42,33 @@ describe('engine', () => {
     expect(s.vitality).toBeLessThanOrEqual(s.maxVitality);
   });
 });
+
+describe('growth stages & idle accrual', () => {
+  it('accrues currency by stage deterministically', () => {
+    const a = createGame(11);
+    const b = createGame(11);
+    plantAt(a, 0); plantAt(b, 0);
+    for (let i = 0; i < 50; i++) { tick(a, 0.2); tick(b, 0.2); }
+    expect(a.currency).toBeCloseTo(b.currency, 10);
+    expect(a.currency).toBeGreaterThan(0);
+  });
+
+  it('fruit stage yields more than sprout', () => {
+    const s = createGame(5);
+    plantAt(s, 0);
+    for (let i = 0; i < 200; i++) tick(s, 0.5);
+    const p = s.plots[0].plant!;
+    expect(p.stage).toBe('fruit');
+    const before = s.currency;
+    tick(s, 1);
+    expect(s.currency - before).toBeCloseTo(1.0, 5);
+  });
+
+  it('stage progression is deterministic across identical seeds', () => {
+    const a = createGame(99); const b = createGame(99);
+    plantAt(a, 0); plantAt(b, 0);
+    for (let i = 0; i < 400; i++) { tick(a, 0.25); tick(b, 0.25); }
+    expect(a.plots[0].plant?.stage).toBe(b.plots[0].plant?.stage);
+    expect(a.plots[0].plant?.growth).toBeCloseTo(b.plots[0].plant?.growth ?? 0, 10);
+  });
+});
