@@ -13,9 +13,7 @@ export function mulberry32(seed: number): () => number {
 }
 
 export function randFrom(state: GameState): () => number {
-  // deterministic per-call randomness derived from state.rngState
   const r = mulberry32(state.rngState);
-  // advance rngState deterministically
   state.rngState = (state.rngState + 1) >>> 0;
   return r;
 }
@@ -40,6 +38,11 @@ export function createGame(seed = 1, config: EngineConfig = DEFAULT_CONFIG): Gam
     nextId: 1,
     lastSpawn: 0,
     events: [],
+    droughtRemaining: 0,
+    blightRemaining: 0,
+    nextWave: 30,
+    nextDrought: 45,
+    nextBlight: 75,
   };
 }
 
@@ -57,15 +60,28 @@ export function plantAt(state: GameState, plotIndex: number, kind = 'sunflower')
   return true;
 }
 
+export function killPest(state: GameState, pestId: number): boolean {
+  const idx = state.pests.findIndex(p => p.id === pestId);
+  if (idx < 0) return false;
+  const [pest] = state.pests.splice(idx, 1);
+  pushEvent(state, 'pest_death', `${pest.kind} cleared from plot ${pest.plotIndex + 1}`);
+  return true;
+}
+
 const STAGE_DURATION = 8; // seconds per stage at speed 1
 
-// idle currency per second per plant, by growth stage
 export const STAGE_INCOME: Record<GrowthStage, number> = {
   sprout: 0.1,
   leaf: 0.3,
   bloom: 0.6,
   fruit: 1.0,
 };
+
+const WAVE_INTERVAL = 30;
+const DROUGHT_INTERVAL = 45;
+const BLIGHT_INTERVAL = 75;
+const DROUGHT_DURATION = 12;
+const BLIGHT_DURATION = 15;
 
 export function tick(state: GameState, dt: number): GameState {
   if (state.paused) return state;
@@ -84,16 +100,23 @@ export function tick(state: GameState, dt: number): GameState {
         p.growth = 0;
         pushEvent(state, 'stage', `${p.kind} reached ${p.stage}`);
       } else {
-        p.growth = 1; // fruit, stays
+        p.growth = 1;
       }
     }
   }
 
-  // idle currency accrual
+  // drought / blight timers
+  if (state.droughtRemaining > 0) state.droughtRemaining = Math.max(0, state.droughtRemaining - scaled);
+  if (state.blightRemaining > 0) state.blightRemaining = Math.max(0, state.blightRemaining - scaled);
+  const drought = state.droughtRemaining > 0;
+  const blight = state.blightRemaining > 0;
+
+  // idle currency accrual (drought halves income)
+  const incomeMult = drought ? 0.5 : 1;
   for (const plot of state.plots) {
     const p = plot.plant;
     if (!p) continue;
-    state.currency += STAGE_INCOME[p.stage] * scaled;
+    state.currency += STAGE_INCOME[p.stage] * incomeMult * scaled;
   }
 
   // pest spawning (deterministic)
@@ -114,14 +137,42 @@ export function tick(state: GameState, dt: number): GameState {
     }
   }
 
-  // pest aging / vitality drain
-  for (const pest of state.pests) {
-    pest.age += scaled;
+  // pest wave: burst of pests across planted plots
+  if (state.time >= state.nextWave) {
+    state.nextWave = state.time + WAVE_INTERVAL;
+    const planted = state.plots.filter(p => p.unlocked && p.plant);
+    const count = Math.min(planted.length, 2 + Math.floor(r() * 2));
+    for (let i = 0; i < count; i++) {
+      const plot = planted[Math.floor(r() * planted.length)];
+      if (!plot) continue;
+      const kinds: Pest['kind'][] = ['aphid', 'slug', 'moth'];
+      const kind = kinds[Math.floor(r() * kinds.length)];
+      state.pests.push({ id: state.nextId++, kind, hp: 2, maxHp: 2, plotIndex: plot.index, age: 0 });
+    }
+    if (count > 0) pushEvent(state, 'wave', `Pest wave! ${count} pests incoming`);
   }
+
+  // drought event
+  if (state.time >= state.nextDrought) {
+    state.nextDrought = state.time + DROUGHT_INTERVAL;
+    state.droughtRemaining = DROUGHT_DURATION;
+    pushEvent(state, 'drought', 'Drought! Income halved');
+  }
+
+  // blight event
+  if (state.time >= state.nextBlight) {
+    state.nextBlight = state.time + BLIGHT_INTERVAL;
+    state.blightRemaining = BLIGHT_DURATION;
+    pushEvent(state, 'blight', 'Blight! Vitality draining');
+  }
+
+  // pest aging / vitality drain
+  for (const pest of state.pests) pest.age += scaled;
   const pestDrain = state.pests.length * 0.4 * scaled;
-  state.vitality = Math.max(0, state.vitality - pestDrain);
-  // vitality recovery when no pests
-  if (state.pests.length === 0) {
+  const blightDrain = blight ? 1.2 * scaled : 0;
+  state.vitality = Math.max(0, state.vitality - pestDrain - blightDrain);
+  // vitality recovery when no pests and no blight
+  if (state.pests.length === 0 && !blight) {
     state.vitality = Math.min(state.maxVitality, state.vitality + 1.5 * scaled);
   }
 

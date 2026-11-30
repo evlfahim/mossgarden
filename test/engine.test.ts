@@ -55,6 +55,7 @@ describe('growth stages & idle accrual', () => {
 
   it('fruit stage yields more than sprout', () => {
     const s = createGame(5);
+    s.nextDrought = 1e9; s.nextBlight = 1e9; s.nextWave = 1e9;
     plantAt(s, 0);
     for (let i = 0; i < 200; i++) tick(s, 0.5);
     const p = s.plots[0].plant!;
@@ -70,5 +71,47 @@ describe('growth stages & idle accrual', () => {
     for (let i = 0; i < 400; i++) { tick(a, 0.25); tick(b, 0.25); }
     expect(a.plots[0].plant?.stage).toBe(b.plots[0].plant?.stage);
     expect(a.plots[0].plant?.growth).toBeCloseTo(b.plots[0].plant?.growth ?? 0, 10);
+  });
+});
+
+describe('pest waves & drought/blight', () => {
+  it('triggers a pest wave and drought deterministically', () => {
+    const a = createGame(21);
+    const b = createGame(21);
+    plantAt(a, 0); plantAt(b, 0);
+    for (let i = 0; i < 400; i++) { tick(a, 0.25); tick(b, 0.25); }
+    expect(a.events.some(e => e.type === 'wave')).toBe(true);
+    expect(a.events.some(e => e.type === 'drought')).toBe(true);
+    expect(a.events.map(e => e.type)).toEqual(b.events.map(e => e.type));
+  });
+
+  it('drought halves income', () => {
+    const s = createGame(4);
+    plantAt(s, 0);
+    s.droughtRemaining = 5;
+    const before = s.currency;
+    tick(s, 1);
+    const p = s.plots[0].plant!;
+    const expected = (p.stage === 'sprout' ? 0.1 : p.stage === 'leaf' ? 0.3 : p.stage === 'bloom' ? 0.6 : 1.0) * 0.5;
+    expect(s.currency - before).toBeCloseTo(expected, 5);
+  });
+
+  it('blight drains vitality and blocks recovery', () => {
+    const s = createGame(8);
+    s.vitality = 50;
+    s.blightRemaining = 10;
+    s.pests = [];
+    const before = s.vitality;
+    tick(s, 1);
+    expect(s.vitality).toBeLessThan(before);
+  });
+
+  it('vitality recovers when clear', () => {
+    const s = createGame(8);
+    s.vitality = 50;
+    s.pests = [];
+    s.blightRemaining = 0;
+    tick(s, 1);
+    expect(s.vitality).toBeGreaterThan(50);
   });
 });

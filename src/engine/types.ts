@@ -36,7 +36,7 @@ export interface Upgrade {
   baseCost: number;
 }
 
-export type GameEventType = 'plant' | 'stage' | 'pest_spawn' | 'pest_death' | 'drought' | 'blight' | 'prestige';
+export type GameEventType = 'plant' | 'stage' | 'pest_spawn' | 'pest_death' | 'drought' | 'blight' | 'wave' | 'prestige';
 
 export interface GameEvent {
   type: GameEventType;
@@ -61,6 +61,13 @@ export interface GameState {
   nextId: number;
   lastSpawn: number;
   events: GameEvent[];
+  /** seconds remaining of active drought */
+  droughtRemaining: number;
+  /** seconds remaining of active blight */
+  blightRemaining: number;
+  nextWave: number;
+  nextDrought: number;
+  nextBlight: number;
 }
 
 export interface EngineConfig {
