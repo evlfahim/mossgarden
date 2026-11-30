@@ -36,4 +36,4 @@ Keep src/engine/ pure TypeScript with no DOM/canvas imports; UI subscribes to en
 - [x] 9. Add touch/mouse input and optional SFX hooks behind an interface
 - [x] 10. Write integration tests for a full idle session and survival loss/recovery
 - [x] 11. Polish README: how to run, how to test, how to embed as a plugin, and roadmap
-- [ ] 12. Final check: npm test, npm run build, and a manual browser smoke pass
+- [x] 12. Final check: npm test, npm run build, and a manual browser smoke pass
