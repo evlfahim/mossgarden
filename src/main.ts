@@ -1,7 +1,7 @@
 import {
   createGame, tick, plantAt, sellPlant, tendPlot, tendAll,
   cycleSpeed, togglePause, buyUpgrade, unlockPlot, unlockCost, prestigeReset, prestigeCost,
-  UPGRADE_DEFS, getUpgrade, upgradeCost, SELL_VALUE,
+  UPGRADE_DEFS, getUpgrade, upgradeCost, SELL_VALUE, plantCost,
 } from './engine';
 import { render, plotRects } from './ui/renderer';
 import { saveGame, loadGame, applyOfflineProgress } from './engine/save';
@@ -120,7 +120,9 @@ if (app) {
         btn.textContent = `Plot ${i + 1}: ${plot.plant.kind} (${plot.plant.stage}) — sell ${SELL_VALUE[plot.plant.stage]}🪙`;
         btn.addEventListener('click', () => sellPlant(state, i));
       } else {
-        btn.textContent = `Plot ${i + 1}: empty — plant`;
+        const cost = plantCost();
+        btn.textContent = `Plot ${i + 1}: empty — plant (${cost}🪙)`;
+        btn.disabled = state.currency < cost;
         btn.addEventListener('click', () => plantAt(state, i));
       }
       plotsEl.appendChild(btn);

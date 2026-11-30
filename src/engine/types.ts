@@ -36,7 +36,7 @@ export interface Upgrade {
   baseCost: number;
 }
 
-export type GameEventType = 'plant' | 'stage' | 'pest_spawn' | 'pest_death' | 'drought' | 'blight' | 'wave' | 'prestige';
+export type GameEventType = 'plant' | 'stage' | 'pest_spawn' | 'pest_death' | 'drought' | 'blight' | 'wave' | 'prestige' | 'error';
 
 export interface GameEvent {
   type: GameEventType;
@@ -74,12 +74,14 @@ export interface EngineConfig {
   plotCount: number;
   maxVitality: number;
   pestSpawnInterval: number; // seconds between pest spawn attempts
+  plantCost: number; // currency cost to plant in an empty plot
 }
 
 export const DEFAULT_CONFIG: EngineConfig = {
   plotCount: 4,
   maxVitality: 100,
   pestSpawnInterval: 12,
+  plantCost: 10,
 };
 
 export interface UpgradeDef {

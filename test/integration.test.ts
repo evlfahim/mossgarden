@@ -20,8 +20,8 @@ class MemStorage {
 describe('full idle session', () => {
   it('plays a 3-minute session: plant, grow, tend, sell, upgrade, unlock, prestige', () => {
     const s = createGame(123);
-    plantAt(s, 0, 'sunflower');
-    plantAt(s, 1, 'tomato');
+    s.currency = 100; plantAt(s, 0, 'sunflower');
+    s.currency = 100; plantAt(s, 1, 'tomato');
     runSeconds(s, 60);
     // plants grew
     expect(s.plots[0].plant).not.toBeNull();
@@ -64,7 +64,7 @@ describe('full idle session', () => {
 
   it('saves, reloads, and applies offline progress', () => {
     const s = createGame(77);
-    plantAt(s, 0);
+    s.currency = 100; plantAt(s, 0);
     runSeconds(s, 30);
     const storage = new MemStorage();
     saveGame(s, storage, Date.now() - 60_000); // saved 60s ago
@@ -80,7 +80,7 @@ describe('full idle session', () => {
 describe('survival loss/recovery', () => {
   it('vitality drops under pests+blight then recovers after clearing', () => {
     const s = createGame(5);
-    plantAt(s, 0);
+    s.currency = 100; plantAt(s, 0);
     // force blight and pests
     s.blightRemaining = 10;
     s.pests.push({ id: 999, kind: 'aphid', hp: 2, maxHp: 2, plotIndex: 0, age: 0 });
@@ -98,7 +98,7 @@ describe('survival loss/recovery', () => {
 
   it('drought halves income while active', () => {
     const s = createGame(8);
-    plantAt(s, 0);
+    s.currency = 100; plantAt(s, 0);
     runSeconds(s, 20); // grow to leaf+
     s.droughtRemaining = 5;
     const before = s.currency;
@@ -106,7 +106,7 @@ describe('survival loss/recovery', () => {
     const droughtGain = s.currency - before;
 
     const s2 = createGame(8);
-    plantAt(s2, 0);
+    s2.currency = 100; plantAt(s2, 0);
     runSeconds(s2, 20);
     const before2 = s2.currency;
     runSeconds(s2, 2);
@@ -118,7 +118,7 @@ describe('survival loss/recovery', () => {
 
   it('vitality floors at 0 under sustained pressure', () => {
     const s = createGame(9);
-    plantAt(s, 0);
+    s.currency = 100; plantAt(s, 0);
     s.blightRemaining = 1000;
     for (let i = 0; i < 5; i++) {
       s.pests.push({ id: 1000 + i, kind: 'slug', hp: 2, maxHp: 2, plotIndex: 0, age: 0 });

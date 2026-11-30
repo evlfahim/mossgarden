@@ -15,7 +15,7 @@ function memStorage() {
 describe('save/load', () => {
   it('round-trips state with timestamp', () => {
     const s = createGame(7);
-    plantAt(s, 0);
+    s.currency = 100; plantAt(s, 0);
     tick(s, 5);
     const storage = memStorage();
     const data = saveGame(s, storage, 1000);
@@ -39,7 +39,7 @@ describe('save/load', () => {
 
   it('applies offline progress deterministically', () => {
     const s = createGame(3);
-    plantAt(s, 0);
+    s.currency = 100; plantAt(s, 0);
     const before = s.currency;
     const applied = applyOfflineProgress(s, 10);
     expect(applied).toBe(10);

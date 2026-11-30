@@ -22,7 +22,7 @@ describe('UI controls', () => {
   });
   it('tendPlot clears pests on that plot only', () => {
     const s = createGame(1);
-    plantAt(s, 0); plantAt(s, 1);
+    s.currency = 100; plantAt(s, 0); s.currency = 100; plantAt(s, 1);
     s.pests.push({ id: 99, kind: 'aphid', hp: 2, maxHp: 2, plotIndex: 0, age: 0 });
     s.pests.push({ id: 100, kind: 'slug', hp: 2, maxHp: 2, plotIndex: 1, age: 0 });
     const n = tendPlot(s, 0);
@@ -39,7 +39,7 @@ describe('UI controls', () => {
   });
   it('growthMult affects growth rate', () => {
     const s = createGame(1);
-    plantAt(s, 0);
+    s.currency = 100; plantAt(s, 0);
     const g0 = s.plots[0].plant!.growth;
     tick(s, 1);
     const g1 = s.plots[0].plant!.growth;

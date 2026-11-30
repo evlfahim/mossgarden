@@ -27,7 +27,7 @@ describe('renderer', () => {
 
   it('renders planted, grown, and pest-infested states', () => {
     const s = createGame(2);
-    plantAt(s, 0);
+    s.currency = 100; plantAt(s, 0);
     for (let i = 0; i < 100; i++) tick(s, 0.1);
     const { ctx } = mockCtx();
     expect(() => render(ctx, s, { width: 800, height: 600, time: 1.5 })).not.toThrow();

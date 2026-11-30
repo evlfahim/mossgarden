@@ -12,7 +12,7 @@ describe('SFX hooks', () => {
   });
   it('EVENT_SOUND covers all event types', () => {
     const s = createGame(1);
-    plantAt(s, 0);
+    s.currency = 100; plantAt(s, 0);
     for (const ev of s.events) expect(EVENT_SOUND[ev.type]).toBeDefined();
   });
   it('createSfx returns an object with play', () => {

@@ -51,9 +51,19 @@ function pushEvent(state: GameState, type: GameEvent['type'], message: string) {
   if (state.events.length > 50) state.events.splice(0, state.events.length - 50);
 }
 
+export function plantCost(): number {
+  return DEFAULT_CONFIG.plantCost;
+}
+
 export function plantAt(state: GameState, plotIndex: number, kind = 'sunflower'): boolean {
   const plot = state.plots[plotIndex];
   if (!plot || !plot.unlocked || plot.plant) return false;
+  const cost = plantCost();
+  if (state.currency < cost) {
+    pushEvent(state, 'error', `Not enough currency to plant (need ${cost})`);
+    return false;
+  }
+  state.currency -= cost;
   const plant: Plant = { id: state.nextId++, kind, stage: 'sprout', growth: 0, plantedAt: state.time };
   plot.plant = plant;
   pushEvent(state, 'plant', `Planted ${kind} in plot ${plotIndex + 1}`);

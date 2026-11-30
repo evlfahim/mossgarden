@@ -13,7 +13,7 @@ describe('engine', () => {
   it('plants and grows through stages deterministically', () => {
     const a = createGame(7);
     const b = createGame(7);
-    plantAt(a, 0); plantAt(b, 0);
+    a.currency = 100; plantAt(a, 0); b.currency = 100; plantAt(b, 0);
     for (let i = 0; i < 100; i++) { tick(a, 0.1); tick(b, 0.1); }
     expect(a.plots[0].plant?.stage).toBe(b.plots[0].plant?.stage);
     expect(a.plots[0].plant?.stage).not.toBe('sprout');
@@ -28,7 +28,7 @@ describe('engine', () => {
 
   it('snapshot/restore round-trips', () => {
     const s = createGame(9);
-    plantAt(s, 0);
+    s.currency = 100; plantAt(s, 0);
     tick(s, 5);
     const r = restore(snapshot(s));
     expect(r.time).toBe(s.time);
@@ -37,7 +37,7 @@ describe('engine', () => {
 
   it('vitality drains with pests and recovers without', () => {
     const s = createGame(3);
-    plantAt(s, 0);
+    s.currency = 100; plantAt(s, 0);
     for (let i = 0; i < 200; i++) tick(s, 0.5);
     expect(s.vitality).toBeLessThanOrEqual(s.maxVitality);
   });
@@ -47,7 +47,7 @@ describe('growth stages & idle accrual', () => {
   it('accrues currency by stage deterministically', () => {
     const a = createGame(11);
     const b = createGame(11);
-    plantAt(a, 0); plantAt(b, 0);
+    a.currency = 100; plantAt(a, 0); b.currency = 100; plantAt(b, 0);
     for (let i = 0; i < 50; i++) { tick(a, 0.2); tick(b, 0.2); }
     expect(a.currency).toBeCloseTo(b.currency, 10);
     expect(a.currency).toBeGreaterThan(0);
@@ -56,7 +56,7 @@ describe('growth stages & idle accrual', () => {
   it('fruit stage yields more than sprout', () => {
     const s = createGame(5);
     s.nextDrought = 1e9; s.nextBlight = 1e9; s.nextWave = 1e9;
-    plantAt(s, 0);
+    s.currency = 100; plantAt(s, 0);
     for (let i = 0; i < 200; i++) tick(s, 0.5);
     const p = s.plots[0].plant!;
     expect(p.stage).toBe('fruit');
@@ -67,7 +67,7 @@ describe('growth stages & idle accrual', () => {
 
   it('stage progression is deterministic across identical seeds', () => {
     const a = createGame(99); const b = createGame(99);
-    plantAt(a, 0); plantAt(b, 0);
+    a.currency = 100; plantAt(a, 0); b.currency = 100; plantAt(b, 0);
     for (let i = 0; i < 400; i++) { tick(a, 0.25); tick(b, 0.25); }
     expect(a.plots[0].plant?.stage).toBe(b.plots[0].plant?.stage);
     expect(a.plots[0].plant?.growth).toBeCloseTo(b.plots[0].plant?.growth ?? 0, 10);
@@ -78,7 +78,7 @@ describe('pest waves & drought/blight', () => {
   it('triggers a pest wave and drought deterministically', () => {
     const a = createGame(21);
     const b = createGame(21);
-    plantAt(a, 0); plantAt(b, 0);
+    a.currency = 100; plantAt(a, 0); b.currency = 100; plantAt(b, 0);
     for (let i = 0; i < 400; i++) { tick(a, 0.25); tick(b, 0.25); }
     expect(a.events.some(e => e.type === 'wave')).toBe(true);
     expect(a.events.some(e => e.type === 'drought')).toBe(true);
@@ -87,7 +87,7 @@ describe('pest waves & drought/blight', () => {
 
   it('drought halves income', () => {
     const s = createGame(4);
-    plantAt(s, 0);
+    s.currency = 100; plantAt(s, 0);
     s.droughtRemaining = 5;
     const before = s.currency;
     tick(s, 1);
@@ -141,7 +141,7 @@ describe('upgrades / expansion / selling / prestige', () => {
   it('sells plants for stage-based value', async () => {
     const { sellPlant } = await import('../src/engine');
     const s = createGame(5);
-    plantAt(s, 0);
+    s.currency = 100; plantAt(s, 0);
     const before = s.currency;
     expect(sellPlant(s, 0)).toBe(true);
     expect(s.currency).toBe(before + 5);
@@ -152,7 +152,7 @@ describe('upgrades / expansion / selling / prestige', () => {
     const { prestigeReset, prestigeCost, incomeMult } = await import('../src/engine');
     const s = createGame(5);
     s.currency = 200;
-    plantAt(s, 0);
+    s.currency = 100; plantAt(s, 0); s.currency = 100;
     expect(prestigeCost(s)).toBe(100);
     expect(prestigeReset(s)).toBe(true);
     expect(s.prestige).toBe(1);
@@ -167,5 +167,33 @@ describe('upgrades / expansion / selling / prestige', () => {
     const s = createGame(5);
     expect(buyUpgrade(s, 'growth')).toBe(false);
     expect(unlockPlot(s, 2)).toBe(false);
+  });
+});
+
+describe('plant cost', () => {
+  it('charges currency on plant', () => {
+    const s = createGame(1);
+    s.currency = 25;
+    expect(plantAt(s, 0)).toBe(true);
+    expect(s.currency).toBe(15);
+    expect(s.plots[0].plant).not.toBeNull();
+  });
+  it('rejects and pushes error event when insufficient', () => {
+    const s = createGame(1);
+    s.currency = 5;
+    expect(plantAt(s, 0)).toBe(false);
+    expect(s.plots[0].plant).toBeNull();
+    expect(s.currency).toBe(5);
+    expect(s.events.some(e => e.type === 'error')).toBe(true);
+  });
+  it('does not charge when plot occupied or locked', () => {
+    const s = createGame(1);
+    s.currency = 50;
+    plantAt(s, 0);
+    const before = s.currency;
+    expect(plantAt(s, 0)).toBe(false);
+    expect(s.currency).toBe(before);
+    expect(plantAt(s, 3)).toBe(false);
+    expect(s.currency).toBe(before);
   });
 });

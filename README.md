@@ -23,7 +23,7 @@ Vite + TypeScript + Canvas/DOM, Vitest for tests. Core logic lives in `src/engin
 
 ## How to play
 
-- Click a plot to plant a sunflower (costs currency), tend it (clears pests / speeds growth), sell it, or unlock a locked plot.
+- Click a plot to plant a sunflower (costs 10🪙), tend it (clears pests), sell it, or unlock a locked plot. Planting with insufficient currency is rejected with an error event and a disabled button.
 - Watch the vitality meter: pests, drought and blight drain it; tending and clearing pests restore it.
 - Buy upgrades (growth, income, vitality), cycle speed (×1/×2/×3), pause, and prestige for a permanent income boost.
 - Progress auto-saves to localStorage every 5s and on tab close; offline progress is applied on return (capped at 8h).
