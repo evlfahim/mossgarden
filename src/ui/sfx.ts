@@ -1,6 +1,6 @@
 import type { GameEventType } from '../engine/types';
 
-export type SfxName = 'plant' | 'tend' | 'sell' | 'stage' | 'pest' | 'drought' | 'blight' | 'prestige' | 'upgrade' | 'error';
+export type SfxName = 'plant' | 'tend' | 'sell' | 'stage' | 'pest' | 'drought' | 'blight' | 'prestige' | 'upgrade' | 'welcome' | 'error';
 
 /** Optional sound hook — UI subscribes to engine events and calls play(). */
 export interface Sfx {
@@ -19,6 +19,7 @@ export const EVENT_SOUND: Record<GameEventType, SfxName> = {
   wave: 'pest',
   prestige: 'prestige',
   upgrade: 'upgrade',
+  welcome: 'welcome',
   error: 'error',
 };
 
@@ -52,7 +53,7 @@ export class WebAudioSfx implements Sfx {
     if (!ctx) return;
     const freq: Record<SfxName, number> = {
       plant: 520, tend: 660, sell: 440, stage: 780, pest: 220,
-      drought: 180, blight: 140, prestige: 880, upgrade: 600, error: 120,
+      drought: 180, blight: 140, prestige: 880, upgrade: 600, welcome: 700, error: 120,
     };
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();

@@ -40,4 +40,4 @@ Keep src/engine/ pure TypeScript with no DOM/canvas imports; UI subscribes to en
 - [x] 13. Add a plant cost in plantAt() and reject/no-op with feedback when currency is insufficient
 - [x] 14. Add a sell confirmation (or a tend/sell toggle) before selling a planted plot, and show error feedback for failed actions
 - [x] 15. Fix prestigeReset to reset rngState/nextId/time and keep or re-apply vitality upgrade bonuses, and use a distinct event type for upgrade purchases
-- [ ] 16. Fix main.ts welcome-back event to use a distinct event type instead of 'plant'
+- [x] 16. Fix main.ts welcome-back event to use a distinct event type instead of 'plant'

@@ -35,7 +35,7 @@ if (app) {
   let state = loaded ? loaded.state : createGame(1);
   if (loaded && loaded.offlineSeconds > 5) {
     const applied = applyOfflineProgress(state, loaded.offlineSeconds);
-    state.events.push({ type: 'plant', time: state.time, message: `Welcome back! ${Math.floor(applied)}s of offline progress` });
+    state.events.push({ type: 'welcome', time: state.time, message: `Welcome back! ${Math.floor(applied)}s of offline progress` });
   }
 
   // ---- canvas pointer input (mouse + touch via Pointer Events) ----
