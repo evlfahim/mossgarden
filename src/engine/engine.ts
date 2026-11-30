@@ -92,7 +92,7 @@ export function tick(state: GameState, dt: number): GameState {
   for (const plot of state.plots) {
     const p = plot.plant;
     if (!p) continue;
-    p.growth += scaled / STAGE_DURATION;
+    p.growth += (scaled * growthMult(state)) / STAGE_DURATION;
     if (p.growth >= 1) {
       const idx = GROWTH_STAGES.indexOf(p.stage);
       if (idx < GROWTH_STAGES.length - 1) {
@@ -278,4 +278,36 @@ export function growthMult(state: GameState): number {
 export function incomeMult(state: GameState): number {
   const up = getUpgrade(state, 'income');
   return (1 + 0.3 * (up?.level ?? 0)) * (1 + 0.25 * state.prestige);
+}
+
+// ---- UI control helpers ----
+
+export function setSpeed(state: GameState, speed: 1 | 2 | 3): void {
+  state.speed = speed;
+}
+
+export function cycleSpeed(state: GameState): void {
+  state.speed = state.speed === 1 ? 2 : state.speed === 2 ? 3 : 1;
+}
+
+export function togglePause(state: GameState): void {
+  state.paused = !state.paused;
+}
+
+export function tendPlot(state: GameState, plotIndex: number): number {
+  const before = state.pests.length;
+  const kept: Pest[] = [];
+  for (const p of state.pests) {
+    if (p.plotIndex === plotIndex) {
+      pushEvent(state, 'pest_death', `${p.kind} cleared from plot ${plotIndex + 1}`);
+    } else kept.push(p);
+  }
+  state.pests = kept;
+  return before - state.pests.length;
+}
+
+export function tendAll(state: GameState): number {
+  const n = state.pests.length;
+  state.pests = [];
+  return n;
 }

@@ -3,3 +3,12 @@ body { margin: 0; background: #0a1a10; color: #e8f5e9; font-family: system-ui, s
 .wrap { width: 100%; max-width: 840px; }
 h1 { text-align: center; letter-spacing: 2px; color: #7ed957; }
 canvas { width: 100%; height: auto; border-radius: 12px; border: 1px solid #2d4a33; background: #0e2418; }
+.controls { display: flex; gap: 8px; justify-content: center; margin: 12px 0; flex-wrap: wrap; }
+.controls button, .panel button { background: #1f3d28; color: #e8f5e9; border: 1px solid #3a6b47; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.controls button:hover, .panel button:hover { background: #2a5236; }
+.controls button:disabled, .panel button:disabled { opacity: 0.45; cursor: not-allowed; }
+.panel { background: #12261a; border: 1px solid #2d4a33; border-radius: 12px; padding: 12px; margin-top: 12px; }
+.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #7ed957; margin: 10px 0 6px; }
+.panel button { display: block; width: 100%; margin: 4px 0; text-align: left; }
+#events { list-style: none; padding: 0; margin: 0; font-size: 12px; color: #b9d6bf; max-height: 140px; overflow-y: auto; }
+#events li { padding: 2px 0; border-bottom: 1px solid #1d3524; }

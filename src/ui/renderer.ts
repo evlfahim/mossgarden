@@ -91,6 +91,26 @@ function drawPest(ctx: CanvasRenderingContext2D, pest: Pest, x: number, y: numbe
   ctx.restore();
 }
 
+
+export interface PlotRect { index: number; x: number; y: number; w: number; h: number }
+
+export function plotRects(state: GameState, width: number, height: number): PlotRect[] {
+  const cols = 2;
+  const rows = Math.ceil(state.plots.length / cols);
+  const meterY = 12;
+  const gridTop = meterY + 18 + 56;
+  const gridBottom = height - 12;
+  const cellW = (width - 24) / cols;
+  const cellH = (gridBottom - gridTop) / rows;
+  const rects: PlotRect[] = [];
+  for (let i = 0; i < state.plots.length; i++) {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    rects.push({ index: i, x: 12 + col * cellW + 8, y: gridTop + row * cellH + 8, w: cellW - 16, h: cellH - 16 });
+  }
+  return rects;
+}
+
 export function render(ctx: CanvasRenderingContext2D, state: GameState, opts: RenderOptions): void {
   const { width, height } = opts;
   const t = opts.time ?? state.time;
