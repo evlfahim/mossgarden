@@ -115,3 +115,57 @@ describe('pest waves & drought/blight', () => {
     expect(s.vitality).toBeGreaterThan(50);
   });
 });
+
+describe('upgrades / expansion / selling / prestige', () => {
+  it('buys upgrades and applies growth/income multipliers', async () => {
+    const { buyUpgrade, growthMult, incomeMult } = await import('../src/engine');
+    const s = createGame(5);
+    s.currency = 100;
+    expect(buyUpgrade(s, 'growth')).toBe(true);
+    expect(growthMult(s)).toBeCloseTo(1.25);
+    expect(s.currency).toBe(75);
+    expect(buyUpgrade(s, 'income')).toBe(true); // costs 40
+    expect(incomeMult(s)).toBeCloseTo(1.3);
+  });
+
+  it('unlocks plots with escalating cost', async () => {
+    const { unlockPlot, unlockCost } = await import('../src/engine');
+    const s = createGame(5);
+    s.currency = 100;
+    expect(unlockCost(s)).toBe(40);
+    expect(unlockPlot(s, 2)).toBe(true);
+    expect(s.plots[2].unlocked).toBe(true);
+    expect(unlockCost(s)).toBe(80);
+  });
+
+  it('sells plants for stage-based value', async () => {
+    const { sellPlant } = await import('../src/engine');
+    const s = createGame(5);
+    plantAt(s, 0);
+    const before = s.currency;
+    expect(sellPlant(s, 0)).toBe(true);
+    expect(s.currency).toBe(before + 5);
+    expect(s.plots[0].plant).toBeNull();
+  });
+
+  it('prestige resets garden but grants income bonus', async () => {
+    const { prestigeReset, prestigeCost, incomeMult } = await import('../src/engine');
+    const s = createGame(5);
+    s.currency = 200;
+    plantAt(s, 0);
+    expect(prestigeCost(s)).toBe(100);
+    expect(prestigeReset(s)).toBe(true);
+    expect(s.prestige).toBe(1);
+    expect(s.currency).toBe(0);
+    expect(s.plots.filter(p => p.unlocked).length).toBe(2);
+    expect(s.plots[0].plant).toBeNull();
+    expect(incomeMult(s)).toBeCloseTo(1.25);
+  });
+
+  it('rejects unaffordable purchases', async () => {
+    const { buyUpgrade, unlockPlot } = await import('../src/engine');
+    const s = createGame(5);
+    expect(buyUpgrade(s, 'growth')).toBe(false);
+    expect(unlockPlot(s, 2)).toBe(false);
+  });
+});

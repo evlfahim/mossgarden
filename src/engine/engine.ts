@@ -1,5 +1,5 @@
-import type { GameState, GameEvent, Plot, Plant, Pest, GrowthStage } from './types';
-import { GROWTH_STAGES, DEFAULT_CONFIG } from './types';
+import type { GameState, GameEvent, Plot, Plant, Pest, GrowthStage, Upgrade } from './types';
+import { GROWTH_STAGES, DEFAULT_CONFIG, UPGRADE_DEFS } from './types';
 import type { EngineConfig } from './types';
 
 export function mulberry32(seed: number): () => number {
@@ -112,11 +112,11 @@ export function tick(state: GameState, dt: number): GameState {
   const blight = state.blightRemaining > 0;
 
   // idle currency accrual (drought halves income)
-  const incomeMult = drought ? 0.5 : 1;
+  const droughtMult = drought ? 0.5 : 1;
   for (const plot of state.plots) {
     const p = plot.plant;
     if (!p) continue;
-    state.currency += STAGE_INCOME[p.stage] * incomeMult * scaled;
+    state.currency += STAGE_INCOME[p.stage] * droughtMult * incomeMult(state) * scaled;
   }
 
   // pest spawning (deterministic)
@@ -186,4 +186,96 @@ export function snapshot(state: GameState): string {
 export function restore(json: string): GameState {
   const s = JSON.parse(json) as GameState;
   return s;
+}
+
+// ---- upgrades / expansion / selling / prestige ----
+
+export function upgradeCost(def: { baseCost: number }, level: number): number {
+  return Math.round(def.baseCost * Math.pow(1.6, level));
+}
+
+export function getUpgrade(state: GameState, id: string): Upgrade | undefined {
+  return state.upgrades.find(u => u.id === id);
+}
+
+export function buyUpgrade(state: GameState, id: string): boolean {
+  const def = UPGRADE_DEFS.find(d => d.id === id);
+  if (!def) return false;
+  let up = getUpgrade(state, id);
+  if (!up) {
+    up = { id, name: def.name, level: 0, maxLevel: def.maxLevel, baseCost: def.baseCost };
+    state.upgrades.push(up);
+  }
+  if (up.level >= up.maxLevel) return false;
+  const cost = upgradeCost(def, up.level);
+  if (state.currency < cost) return false;
+  state.currency -= cost;
+  up.level++;
+  if (id === 'vitality') {
+    state.maxVitality += 25;
+    state.vitality += 25;
+  }
+  pushEvent(state, 'prestige', `Upgraded ${def.name} to level ${up.level}`);
+  return true;
+}
+
+export function unlockCost(state: GameState): number {
+  const unlocked = state.plots.filter(p => p.unlocked).length;
+  return Math.round(40 * Math.pow(2, unlocked - 2));
+}
+
+export function unlockPlot(state: GameState, plotIndex: number): boolean {
+  const plot = state.plots[plotIndex];
+  if (!plot || plot.unlocked) return false;
+  const cost = unlockCost(state);
+  if (state.currency < cost) return false;
+  state.currency -= cost;
+  plot.unlocked = true;
+  pushEvent(state, 'plant', `Plot ${plotIndex + 1} unlocked`);
+  return true;
+}
+
+export const SELL_VALUE: Record<GrowthStage, number> = { sprout: 5, leaf: 12, bloom: 25, fruit: 50 };
+
+export function sellPlant(state: GameState, plotIndex: number): boolean {
+  const plot = state.plots[plotIndex];
+  if (!plot || !plot.plant) return false;
+  const value = SELL_VALUE[plot.plant.stage];
+  state.currency += value;
+  pushEvent(state, 'plant', `Sold ${plot.plant.kind} for ${value}`);
+  plot.plant = null;
+  return true;
+}
+
+export function prestigeCost(state: GameState): number {
+  return 100 * (state.prestige + 1);
+}
+
+export function prestigeReset(state: GameState): boolean {
+  const cost = prestigeCost(state);
+  if (state.currency < cost) return false;
+  state.currency = 0;
+  state.prestige += 1;
+  state.plots = state.plots.map((_, i) => ({ index: i, unlocked: i < 2, plant: null }));
+  state.pests = [];
+  state.upgrades = [];
+  state.maxVitality = DEFAULT_CONFIG.maxVitality;
+  state.vitality = state.maxVitality;
+  state.droughtRemaining = 0;
+  state.blightRemaining = 0;
+  state.nextWave = state.time + WAVE_INTERVAL;
+  state.nextDrought = state.time + DROUGHT_INTERVAL;
+  state.nextBlight = state.time + BLIGHT_INTERVAL;
+  pushEvent(state, 'prestige', `Prestige ${state.prestige}! Garden reset`);
+  return true;
+}
+
+export function growthMult(state: GameState): number {
+  const up = getUpgrade(state, 'growth');
+  return 1 + 0.25 * (up?.level ?? 0);
+}
+
+export function incomeMult(state: GameState): number {
+  const up = getUpgrade(state, 'income');
+  return (1 + 0.3 * (up?.level ?? 0)) * (1 + 0.25 * state.prestige);
 }

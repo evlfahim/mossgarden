@@ -81,3 +81,17 @@ export const DEFAULT_CONFIG: EngineConfig = {
   maxVitality: 100,
   pestSpawnInterval: 12,
 };
+
+export interface UpgradeDef {
+  id: string;
+  name: string;
+  description: string;
+  baseCost: number;
+  maxLevel: number;
+}
+
+export const UPGRADE_DEFS: UpgradeDef[] = [
+  { id: 'growth', name: 'Sunlight Harness', description: '+25% growth speed per level', baseCost: 25, maxLevel: 5 },
+  { id: 'income', name: 'Rich Soil', description: '+30% income per level', baseCost: 40, maxLevel: 5 },
+  { id: 'vitality', name: 'Hardy Roots', description: '+25 max vitality per level', baseCost: 60, maxLevel: 5 },
+];
